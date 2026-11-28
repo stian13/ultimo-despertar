@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Último Despertar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="css/style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="overlay">
+  <div class="menu-box">
+    <h1>EL ÚLTIMO<br>DESPERTAR</h1>
+    <p class="tag">El conocimiento es el camino para escapar.</p>
+    <p class="desc">Un niño atrapado en sus pesadillas. Una criatura que solo le dejará salir si domina el cálculo integral.</p>
+    <button id="startBtn" class="big">▶ COMENZAR</button>
+    <div class="controls">
+      <b>Controles</b><br>
+      <span class="k">W A S D</span> / flechas: mover &nbsp;·&nbsp; <span class="k">Arrastrar ratón</span>: girar cámara<br>
+      <span class="k">E</span>: interactuar (libros, cama) &nbsp;·&nbsp; <span class="k">Ratón</span>: mirar en la pesadilla
+    </div>
+    <p class="warn">🎧 Recomendado con audio. Contiene ambiente de terror psicológico.</p>
+  </div>
+</div>
+
+<div id="hudRoom" class="hidden">
+  <div id="bookCount">📚 Libros leídos: <b id="bc">0</b>/8</div>
+  <div id="objective">Explora la habitación y estudia los libros brillantes. Cuando estés listo, acuéstate en la cama.</div>
+</div>
+<div id="prompt" class="hidden"></div>
+
+<div id="bookUI" class="overlay hidden">
+  <div class="book">
+    <div class="book-head"><span id="bookTitle"></span><button id="bookClose">✕ Cerrar (Esc)</button></div>
+    <div id="bookBody" class="book-body"></div>
+    <div class="book-foot">
+      <button id="bookPrev">◀ Anterior</button>
+      <span id="bookPage"></span>
+      <button id="bookNext">Siguiente ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm" class="overlay hidden">
+  <div class="dlg-box">
+    <p id="confirmText"></p>
+    <button id="confirmYes">😴 Dormir</button>
+    <button id="confirmNo">Seguir explorando</button>
+  </div>
+</div>
+
+<div class="lid t" id="lidT"></div>
+<div class="lid b" id="lidB"></div>
+<div id="sleepText" class="hidden"></div>
+<div id="flash"></div>
+
+<div id="ladder" class="hidden"></div>
+<div id="subtitle" class="hidden"><div id="subName">LA CRIATURA</div><div id="subText"></div><button id="subNext" class="hidden">Continuar ▶</button></div>
+<div id="quiz" class="hidden">
+  <div id="qMeta"></div>
+  <div id="qText"></div>
+  <div id="qOpts"></div>
+  <div id="qFeed" class="hidden"></div>
+  <button id="qNext" class="hidden">Continuar ▶</button>
+</div>
+<div id="pop"></div>
+
+<div id="end" class="overlay hidden">
+  <div class="menu-box">
+    <h1 id="endTitle"></h1>
+    <p id="endText" class="desc"></p>
+    <p id="endStats" class="tag"></p>
+    <button id="restartBtn" class="big">↻ VOLVER AL MENÚ</button>
+  </div>
+</div>
+
+<div id="sndBtns">
+  <button id="btnSnd" title="Sonido">🔊</button>
+  <button id="btnVoice" title="Voz de la criatura">🗣️</button>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
