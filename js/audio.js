@@ -1,7 +1,7 @@
 // Motor de audio procedural (WebAudio): sin archivos externos.
 export const SFX = (() => {
   let ctx, master, noiseBuf, muted = false, voiceOn = true, lvl = 0, gen = 0;
-  let nodes = [], drone = null, wind = null, lp = null;
+  let nodes = [], drone = null, wind = null, lp = null, diss = null;
 
   function init() {
     if (ctx) { ctx.resume(); return; }
@@ -42,7 +42,7 @@ export const SFX = (() => {
   function stopAll() {
     gen++;
     nodes.forEach(n => { try { n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} });
-    nodes = []; drone = wind = lp = null;
+    nodes = []; drone = wind = lp = diss = null;
   }
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
   function musicBox(vol = 0.05, low = false) {
@@ -66,6 +66,8 @@ export const SFX = (() => {
     [55, 56.2, 82.4].forEach(f => {
       const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(drone); o.start(); nodes.push(o);
     });
+    diss = ctx.createGain(); diss.gain.value = 0; diss.connect(lp);
+    [60.6, 85.9].forEach(f => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(diss); o.start(); nodes.push(o); });
     const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.7;
     wind = ctx.createGain(); wind.gain.value = 0.05;
@@ -76,6 +78,9 @@ export const SFX = (() => {
     // susurros
     loop(() => { if (lvl < 0) { noise(1.2 + Math.random(), 1800 + Math.random() * 1200, 8, 0.03 + (-lvl) * 0.02, 0, 2500 + Math.random() * 800); } },
       () => 2500 + Math.random() * 3500 - (-lvl) * 400, my);
+    // crujidos y gritos lejanos (abismo)
+    loop(() => { if (lvl <= -2) { noise(0.7, 90 + Math.random() * 120, 6, 0.18, 0, 60); if (lvl <= -3 && Math.random() < 0.6) { noise(1.6, 700 + Math.random() * 500, 4, 0.08, 0.3, 250); tone(160 + Math.random() * 80, 1.4, 'sawtooth', 0.025, 0.3); } } },
+      () => 3500 + Math.random() * 3000 + lvl * 400, my);
     // caja de música (esperanza)
     loop(() => { if (lvl > 0) musicBox(0.02 + lvl * 0.012); }, () => 1800 + Math.random() * 1500, my);
     setLevel(0);
@@ -85,6 +90,7 @@ export const SFX = (() => {
     const t = ctx.currentTime;
     lp.frequency.setTargetAtTime(L < 0 ? 160 + (L + 4) * 20 : 220 + L * 160, t, 0.8);
     drone.gain.setTargetAtTime(L < 0 ? 0.22 + (-L) * 0.06 : Math.max(0.03, 0.2 - L * 0.045), t, 0.8);
+    diss.gain.setTargetAtTime(L <= -2 ? (-L - 1) * 0.05 : 0, t, 0.8);
     wind.gain.setTargetAtTime(L < 0 ? 0.05 + (-L) * 0.025 : Math.max(0.01, 0.05 - L * 0.01), t, 0.8);
   }
 
@@ -92,6 +98,8 @@ export const SFX = (() => {
     init, startRoom, startNight, setLevel, stop: stopAll,
     chime() { tone(660, 0.5, 'sine', 0.15); tone(880, 0.6, 'sine', 0.12, 0.12); tone(1320, 0.9, 'sine', 0.08, 0.24); },
     wrong() { tone(70, 0.9, 'sawtooth', 0.25); tone(73, 0.9, 'sawtooth', 0.2); noise(0.6, 300, 1, 0.2); },
+    roar() { tone(55, 1.3, 'sawtooth', 0.3); tone(58, 1.3, 'sawtooth', 0.25); noise(1.1, 400, 1, 0.3, 0, 80); },
+    choir() { [392, 494, 587, 784].forEach((f, i) => { tone(f, 3.2, 'sine', 0.05, i * 0.12); tone(f * 2, 2.6, 'triangle', 0.015, i * 0.12); }); },
     blip() { tone(80 + Math.random() * 40, 0.05, 'square', 0.025); },
     sting() { [110, 116.5, 233, 349].forEach(f => tone(f, 1.6, 'sawtooth', 0.22)); noise(1.5, 4000, 0.5, 0.4, 0, 200); },
     page() { noise(0.15, 3000, 1, 0.08); },

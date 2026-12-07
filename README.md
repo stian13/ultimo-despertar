@@ -18,7 +18,10 @@ y abrir http://localhost:8000
 
 ## Estructura
 - `index.html`, `css/style.css`
-- `js/main.js`: escenas 3D, progresión de 8 escalones, finales
+- `js/main.js`: bucle principal, post-procesado WebGL (bloom + grano + aberración cromática) y progresión de 8 escalones
+- `js/textures.js`: generación procedural de texturas PBR (madera, papel tapiz, piedra, piel, pósters)
+- `js/room.js`: escena 3D de la habitación, libros interactivos y personaje del niño
+- `js/nightmare.js`: escena 3D de la pesadilla, la criatura, ángeles, demonios y partículas
 - `js/books.js`: contenido de los 8 libros
 - `js/questions.js`: banco de preguntas (la primera opción es la correcta; se barajan)
 - `js/audio.js`: sonido procedural (WebAudio) y voz (SpeechSynthesis)
