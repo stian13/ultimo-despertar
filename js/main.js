@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BOOKS } from './books.js';
 import { QUESTIONS, TOPICS } from './questions.js';
 import { SFX } from './audio.js';
-import { R, buildRoom, updateRoom } from './room.js';
+import { R, buildRoom, updateRoom, startSleepAnim } from './room.js';
 import { N, buildNight, applyLevelDiscrete, updateEnv, updateNight } from './nightmare.js';
 
 /* ===================== utilidades ===================== */
@@ -236,6 +236,8 @@ async function goSleep() {
   $('hudRoom').classList.add('hidden');
   $('prompt').classList.add('hidden');
   SFX.sleep();
+  startSleepAnim();            // el niño camina hasta la cama y se acuesta
+  await sleep(3100);
   lids(30, 1.4); await sleep(1500);
   lids(8, 0.9); await sleep(1000);
   lids(40, 1.2); await sleep(1300);

@@ -356,7 +356,7 @@ export function buildRoom() {
     [4.6, 1.51, 0.9, Math.PI / 2],  // 4 estante alto
     [0.45, 0.045, 1.1, 0.7],        // 5 alfombra
     [-4.2, 0.62, 2.8, -0.2],        // 6 cofre
-    [-3.3, 0.78, -2.5, 0.2],        // 7 cama
+    [2.45, 0.045, 2.5, 0.4],        // 7 suelo, esquina derecha (lejos de la cama)
     [0.0, 0.045, -4.05, 1.2],       // 8 bajo ventana
   ];
   BOOKS.forEach((bk, i) => {
@@ -497,6 +497,66 @@ function distToBox(x, z, b) {
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+/* ===== Animación de acostarse en la cama ===== */
+const BED_LIE = { x: -3.3, y: 0.97, z: -3.16 }; // niño tumbado boca arriba, cabeza sobre la almohada
+const sMix = (a, b, t) => a + (b - a) * t;
+const sEase = q => (q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2);
+const sNorm = a => Math.atan2(Math.sin(a), Math.cos(a));
+const SLEEP_WALK = 0.6, SLEEP_HOP = 1.0;
+
+export function startSleepAnim() {
+  const g = R.player.g, p = g.position, b = R.bedBox;
+  const nx = clamp(p.x, b.x0, b.x1), nz = clamp(p.z, b.z0, b.z1);
+  const dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz) || 1;
+  const stand = { x: nx + (dx / d) * 0.42, z: nz + (dz / d) * 0.42 };
+  R.sleep = {
+    t: 0,
+    from: { x: p.x, z: p.z, ry: g.rotation.y },
+    stand,
+    facing: Math.atan2(nx - stand.x, nz - stand.z)
+  };
+}
+
+function driveSleep(dt, t) {
+  const S = R.sleep, p = R.player, g = p.g;
+  S.t += dt;
+  // la cámara se coloca para ver la cama desde el lado de la habitación
+  const k = Math.min(1, dt * 2.2);
+  R.yaw += sNorm(0.55 - R.yaw) * k;
+  R.pitch = sMix(R.pitch, 0.72, k);
+  R.dist = sMix(R.dist, 3.9, k);
+
+  if (S.t < SLEEP_WALK) {
+    // 1) camina hasta el borde de la cama mirando hacia ella
+    const q = sEase(S.t / SLEEP_WALK);
+    g.position.x = sMix(S.from.x, S.stand.x, q);
+    g.position.z = sMix(S.from.z, S.stand.z, q);
+    g.rotation.set(0, S.from.ry + sNorm(S.facing - S.from.ry) * Math.min(1, q * 1.6), 0);
+    const sw = Math.sin(S.t * 9.5 * 1.6) * 0.65;
+    p.legL.rotation.x = sw; p.legR.rotation.x = -sw;
+    p.armL.rotation.x = -sw * 0.78; p.armR.rotation.x = sw * 0.78;
+    g.position.y = Math.abs(Math.sin(S.t * 15)) * 0.03;
+  } else if (S.t < SLEEP_WALK + SLEEP_HOP) {
+    // 2) salta a la cama y se tumba boca arriba
+    const q = (S.t - SLEEP_WALK) / SLEEP_HOP, e = sEase(q);
+    g.position.x = sMix(S.stand.x, BED_LIE.x, e);
+    g.position.z = sMix(S.stand.z, BED_LIE.z, e);
+    g.position.y = sMix(0, BED_LIE.y, e) + Math.sin(Math.PI * q) * 0.35;
+    g.rotation.set(-Math.PI / 2 * e, S.facing * (1 - e), 0);
+    p.legL.rotation.x = p.legR.rotation.x = -0.5 * Math.sin(Math.PI * q);
+    p.armL.rotation.x = p.armR.rotation.x = -0.8 * Math.sin(Math.PI * q);
+  } else {
+    // 3) ya acostado: respira y cierra los ojos
+    g.position.set(BED_LIE.x, BED_LIE.y + Math.sin(t * 1.6) * 0.004, BED_LIE.z);
+    g.rotation.set(-Math.PI / 2, 0, 0);
+    p.legL.rotation.x = p.legR.rotation.x = 0;
+    p.armL.rotation.x = p.armR.rotation.x = 0;
+    p.head.rotation.y = 0;
+    const c = Math.min(1, (S.t - SLEEP_WALK - SLEEP_HOP) * 2.5);
+    p.eyes.forEach(e => { e.scale.y = sMix(1, 0.08, c); });
+  }
+}
+
 export function updateRoom(dt, t, { state, keys, joy, read, actLabel, promptEl }) {
   const p = R.player;
   if (state === 'menu') R.yaw += dt * 0.11;
@@ -538,6 +598,8 @@ export function updateRoom(dt, t, { state, keys, joy, read, actLabel, promptEl }
   p.blinkLen = Math.max(0, p.blinkLen - dt);
   p.eyes.forEach(e => { e.scale.y = p.blinkLen > 0 ? 0.12 : 1; });
 
+  if (R.sleep) driveSleep(dt, t);
+
   // Cámara orbital suavizada
   const tp = p.g.position;
   const cp = Math.cos(R.pitch), sp2 = Math.sin(R.pitch);
@@ -548,7 +610,7 @@ export function updateRoom(dt, t, { state, keys, joy, read, actLabel, promptEl }
   cz = clamp(cz, -4.65, 4.65);
   cyy = clamp(cyy, 0.65, 2.95);
   R.cam.position.lerp(new THREE.Vector3(cx, cyy, cz), Math.min(1, dt * 10));
-  R.cam.lookAt(tp.x, tp.y + 1.05, tp.z);
+  R.cam.lookAt(tp.x, R.sleep ? 0.75 : tp.y + 1.05, tp.z);
 
   // Libros brillantes + símbolo integral flotante
   R.books.forEach(b => {
@@ -578,15 +640,16 @@ export function updateRoom(dt, t, { state, keys, joy, read, actLabel, promptEl }
     pos.needsUpdate = true;
   }
 
-  // Interacción cercana
+  // Interacción cercana: gana el objetivo MÁS CERCANO (libro o cama)
   R.near = { type: null, i: -1 };
   if (state === 'room') {
-    let best = 1.72;
+    let best = 1.5;
     R.books.forEach(b => {
       const d = Math.hypot(b.x - tp.x, b.z - tp.z);
       if (d < best) { best = d; R.near = { type: 'book', i: b.i }; }
     });
-    if (R.near.type === null && distToBox(tp.x, tp.z, R.bedBox) < 0.9) R.near = { type: 'bed', i: -1 };
+    const bd = distToBox(tp.x, tp.z, R.bedBox);
+    if (bd < 0.9 && bd < best) R.near = { type: 'bed', i: -1 };
   }
 
   document.body.classList.toggle('touch-room', state === 'room');
